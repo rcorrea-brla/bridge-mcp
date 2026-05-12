@@ -4,6 +4,7 @@
  */
 
 import { fetchWithRetry } from "./http.js";
+import { redactObject } from "./redact.js";
 
 export interface BridgeConfig {
   apiKey: string;
@@ -250,13 +251,16 @@ export interface ListResponse<T> {
 }
 
 export class BridgeApiError extends Error {
+  public response?: unknown;
+
   constructor(
     message: string,
     public statusCode: number,
-    public response?: unknown,
+    response?: unknown,
   ) {
     super(message);
     this.name = "BridgeApiError";
+    this.response = response !== undefined ? redactObject(response) : undefined;
   }
 }
 
