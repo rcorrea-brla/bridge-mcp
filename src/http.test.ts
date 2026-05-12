@@ -52,10 +52,6 @@ const fastConfig = {
 // ---------------------------------------------------------------------------
 
 describe("fetchWithRetry", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -91,6 +87,7 @@ describe("fetchWithRetry", () => {
   // ── 429 with Retry-After ──────────────────────────────────────────────────
 
   it("retries after Retry-After: 1 on 429 and succeeds", async () => {
+    vi.useFakeTimers();
     // Use a non-zero delay so we can assert fake-timer advancement.
     const config = { baseDelayMs: 500, maxDelayMs: 8_000, timeoutMs: 5_000, maxRetries: 3 };
 
