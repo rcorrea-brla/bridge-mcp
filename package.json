@@ -1,6 +1,6 @@
 {
   "name": "@lnflash/bridge-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for Bridge.xyz stablecoin infrastructure API",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -17,7 +17,8 @@
     "format:check": "prettier --check 'src/**/*.ts'",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --project tsconfig.scripts.json",
+    "smoke": "tsx scripts/smoke-sandbox.ts"
   },
   "keywords": [
     "mcp",
@@ -50,6 +51,7 @@
     "@vitest/coverage-v8": "^1.6.0",
     "eslint": "^8.57.0",
     "prettier": "^3.2.5",
+    "tsx": "^4.21.0",
     "typescript": "^5.3.0",
     "vitest": "^1.6.0"
   },

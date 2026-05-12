@@ -1,24 +1,46 @@
 # Bridge MCP Server
 
-An MCP (Model Context Protocol) server that wraps the [Bridge.xyz](https://bridge.xyz) stablecoin infrastructure API, enabling AI assistants to interact with Bridge's payment and stablecoin services.
+A Model Context Protocol (MCP) server wrapping the [Bridge.xyz](https://bridge.xyz) stablecoin
+infrastructure API. V1 is read-only with security hardening.
+
+---
+
+## IMPORTANT — Scope Notice
+
+**V1 exposes only read endpoints.** All write and money-movement tools
+(`bridge_create_customer`, `bridge_create_wallet`, `bridge_create_virtual_account`,
+`bridge_create_transfer`, `bridge_create_external_account`, `bridge_create_webhook`)
+and webhook lifecycle methods (`enableWebhook`, `disableWebhook`, `deleteWebhook`)
+are disabled until V2.
+
+This scope decision is intentional: write tools require additional hardening
+(Idempotency-Key wiring, ToS/KYC field expansion, deeper PII redaction review)
+before they are safe to expose over MCP.
+
+Reference: `~/Projects/TDDs/features/2026-05-11-bridge-mcp-hardening.md`
+
+---
 
 ## Features
 
-- **Customer Management**: Create and manage individual/business customers with KYC/KYB
-- **Wallet Operations**: Create custodial wallets on Solana, Ethereum, Polygon, and Base
-- **Virtual Accounts**: Set up fiat deposit addresses that auto-convert to stablecoins
-- **Transfers**: Move money between fiat and crypto (on-ramp, off-ramp, crypto-to-crypto)
-- **External Accounts**: Link bank accounts for payouts
-- **Webhooks**: Subscribe to Bridge events
-- **Exchange Rates**: Get current conversion rates
+- 12 read-only Bridge API tools covering customers, wallets, virtual accounts,
+  external accounts, transfers, webhooks, and exchange rates.
+- 2 helper tools: `bridge_get_webhook` (read by ID) and
+  `bridge_verify_webhook_signature` (local RSA-SHA256 verification, no network call).
+- HTTP resilience: per-request timeout via `AbortController`, exponential backoff
+  with full jitter, `Retry-After`-aware retry on 429/5xx responses.
+- PII redaction: sensitive banking and identity fields are masked in all error
+  responses and logs before they leave the process.
+- Zod runtime input validation for all 14 active tools — malformed input returns
+  a structured JSON error instead of crashing the MCP request.
+- Webhook signature verification helper implementing the Bridge.xyz RSA-SHA256/PKCS1v15
+  spec with 10-minute replay protection.
+
+---
 
 ## Installation
 
-```bash
-npm install @lnflash/bridge-mcp
-```
-
-Or clone and build from source:
+Clone and build from source:
 
 ```bash
 git clone https://github.com/lnflash/bridge-mcp.git
@@ -27,36 +49,23 @@ npm install
 npm run build
 ```
 
+---
+
 ## Configuration
 
-Set your Bridge API key as an environment variable:
+| Variable | Default | Description |
+|---|---|---|
+| `BRIDGE_API_KEY` | required | Bridge.xyz API key (production or sandbox) |
+| `BRIDGE_BASE_URL` | `https://api.bridge.xyz/v0` | Base URL override (e.g., use the sandbox URL during development) |
+| `BRIDGE_TIMEOUT_MS` | `30000` | Per-request timeout in milliseconds |
+| `BRIDGE_MAX_RETRIES` | `3` | Maximum retry attempts on 429 or 5xx responses |
 
-```bash
-export BRIDGE_API_KEY="your-api-key-here"
-
-# Optional: Use sandbox environment
-export BRIDGE_BASE_URL="https://api.sandbox.bridge.xyz/v0"
-```
+---
 
 ## Usage with Claude Desktop
 
-Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/claude_desktop_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "bridge": {
-      "command": "npx",
-      "args": ["@lnflash/bridge-mcp"],
-      "env": {
-        "BRIDGE_API_KEY": "your-api-key-here"
-      }
-    }
-  }
-}
-```
-
-Or if installed locally:
+Add to your Claude Desktop configuration
+(`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
 
 ```json
 {
@@ -72,113 +81,191 @@ Or if installed locally:
 }
 ```
 
+For sandbox testing, add `"BRIDGE_BASE_URL": "https://api.sandbox.bridge.xyz/v0"` to the
+`env` block.
+
+---
+
 ## Available Tools
 
-### Customer Operations
+### Active (14)
 
 | Tool | Description |
-|------|-------------|
-| `bridge_create_customer` | Create a new individual or business customer |
-| `bridge_get_customer` | Get customer details by ID |
-| `bridge_list_customers` | List all customers with pagination |
-
-### Wallet Operations
-
-| Tool | Description |
-|------|-------------|
-| `bridge_create_wallet` | Create a custodial wallet on a blockchain |
-| `bridge_get_wallet` | Get wallet details |
+|---|---|
+| `bridge_get_customer` | Get a customer by ID |
+| `bridge_list_customers` | List customers with optional pagination |
+| `bridge_get_wallet` | Get a wallet by customer ID and wallet ID |
 | `bridge_list_wallets` | List all wallets for a customer |
-
-### Virtual Account Operations
-
-| Tool | Description |
-|------|-------------|
-| `bridge_create_virtual_account` | Create a fiat deposit address that auto-converts to stablecoins |
-| `bridge_get_virtual_account` | Get virtual account details |
+| `bridge_get_virtual_account` | Get a virtual account by customer ID and virtual account ID |
 | `bridge_list_virtual_accounts` | List all virtual accounts for a customer |
-
-### Transfer Operations
-
-| Tool | Description |
-|------|-------------|
-| `bridge_create_transfer` | Create a transfer (fiat↔crypto, crypto↔crypto) |
-| `bridge_get_transfer` | Get transfer status |
-| `bridge_list_transfers` | List transfers with optional filtering |
-
-### External Account Operations
-
-| Tool | Description |
-|------|-------------|
-| `bridge_create_external_account` | Link a bank account for payouts |
-| `bridge_get_external_account` | Get external account details |
+| `bridge_get_external_account` | Get an external bank account by customer ID and external account ID |
 | `bridge_list_external_accounts` | List all external accounts for a customer |
-
-### Webhook Operations
-
-| Tool | Description |
-|------|-------------|
-| `bridge_create_webhook` | Create a webhook endpoint |
+| `bridge_get_transfer` | Get a transfer by ID |
+| `bridge_list_transfers` | List transfers with optional filtering by customer |
+| `bridge_get_webhook` | Get a webhook subscription by ID (includes the PEM public key for signature verification) |
+| `bridge_verify_webhook_signature` | Verify a Bridge.xyz webhook event signature locally — no network call |
 | `bridge_list_webhooks` | List all webhook endpoints |
+| `bridge_get_exchange_rates` | Get current exchange rates between currencies |
 
-### Utility
+### Disabled in V1 (9)
 
-| Tool | Description |
-|------|-------------|
-| `bridge_get_exchange_rates` | Get current exchange rates |
+These tools are compiled-in but commented out at both the MCP layer and the
+`BridgeClient` layer. They will be enabled in V2 once the prerequisites listed
+below are complete. See the TDD for the full scope.
 
-## Example Workflows
+| Tool | Reason disabled |
+|---|---|
+| `bridge_create_customer` | Write op; ToS acceptance and KYC field expansion pending |
+| `bridge_create_wallet` | Write op; depends on customer create being stable |
+| `bridge_create_virtual_account` | Write op; fiat-to-stablecoin routing requires review |
+| `bridge_create_transfer` | Money movement; awaits Idempotency-Key wiring in V2 |
+| `bridge_create_external_account` | Write op; links payout bank account |
+| `bridge_create_webhook` | Write op; creates event subscription endpoint |
+| `enableWebhook` (client method) | State-altering write op; deferred to V2 |
+| `disableWebhook` (client method) | State-altering write op; deferred to V2 |
+| `deleteWebhook` (client method) | State-altering write op; deferred to V2 |
 
-### On-ramp: Fiat to Stablecoin
+---
 
-1. Create a customer: `bridge_create_customer`
-2. Create a wallet: `bridge_create_wallet` (e.g., Solana)
-3. Create a virtual account: `bridge_create_virtual_account` (USD → USDC)
-4. Share the bank details with the customer to deposit fiat
-5. Bridge auto-converts and sends USDC to the wallet
+## Resilience and Security
 
-### Off-ramp: Stablecoin to Fiat
+### Timeout and Retry Policy
 
-1. Create external account: `bridge_create_external_account` (link bank)
-2. Create transfer: `bridge_create_transfer` (bridge_wallet → ach)
-3. Monitor status: `bridge_get_transfer`
+Every outbound HTTP call goes through `fetchWithRetry` (`src/http.ts`):
 
-## Supported Currencies
+- **Timeout**: each attempt is wrapped in an `AbortController` with a deadline
+  of `BRIDGE_TIMEOUT_MS` ms (default 30 s). A timed-out request is treated as a
+  transient failure and retried.
+- **Retryable statuses**: 429, 500, 502, 503, 504.
+- **Backoff**: exponential backoff with full jitter:
+  `delay = random(0, min(maxDelayMs, baseDelayMs * 2^attempt))`.
+  Base delay is 500 ms; cap is 8 000 ms.
+- **Retry-After**: when the Bridge API returns a `429` with a `Retry-After`
+  header (integer seconds or HTTP-date), the client waits exactly that long
+  (capped at `maxDelayMs`) before retrying.
+- **Max retries**: controlled by `BRIDGE_MAX_RETRIES` (default 3 retries after
+  the initial attempt, i.e., up to 4 total attempts).
 
-### Fiat
-- USD (ACH, Wire)
-- EUR (SEPA)
-- MXN (SPEI)
-- BRL (PIX)
-- GBP
+### PII Redaction
 
-### Stablecoins
-- USDC
-- USDB (Bridge's native stablecoin)
-- EURC
+`redactObject` (`src/redact.ts`) deep-clones any value before it appears in an
+error response or log entry, masking the following field names
+(matched case-insensitively, camelCase normalised to snake_case):
 
-### Blockchains
-- Ethereum
-- Polygon
-- Solana
-- Base
+`account_number`, `routing_number`, `iban`, `bic`, `swift`,
+`tax_identification_number`, `ein`, `ssn`, `bank_account_number`,
+`full_account_number`, `birth_date`, `date_of_birth`
+
+Masked values use the pattern `[REDACTED:****1234]` when the original value is
+a string of 4 or more characters (last 4 chars preserved for traceability).
+Shorter strings and non-strings become `[REDACTED]`.
+
+`BridgeApiError` applies redaction at construction time so the API response body
+is never stored unmasked anywhere in the process.
+
+### Webhook Signature Verification
+
+`bridge_verify_webhook_signature` calls `verifyWebhookSignature`
+(`src/webhook-verify.ts`) locally without making any network request.
+
+Bridge signs each webhook event with RSA-SHA256/PKCS1v15. The signed string is
+`${timestampMs}.${rawBody}`. The signature and timestamp are delivered in the
+`X-Webhook-Signature` header as `t=<timestamp_ms>,v0=<base64_signature>`.
+
+Example consumer code (TypeScript):
+
+```typescript
+import { verifyWebhookSignature } from "bridge-mcp/src/webhook-verify.js";
+
+// webhook is in the Webhook interface from bridge-client.ts
+const result = verifyWebhookSignature({
+  signatureHeader: req.headers["x-webhook-signature"] as string,
+  rawBody: rawBodyString,        // string, not parsed JSON
+  publicKey: webhook.public_key, // PEM from GET /webhooks/{id}
+  maxAgeMs: 600_000,             // 10-minute replay window (default)
+});
+
+if (!result.valid) {
+  console.error("Rejected webhook:", result.reason);
+  res.status(401).end();
+  return;
+}
+// result.timestampMs is the verified event timestamp
+```
+
+The helper returns `{ valid: false, reason }` for the following conditions:
+`missing_header`, `malformed_header`, `invalid_timestamp`, `expired` (outside
+replay window), `invalid_signature`, `verification_error`.
+
+---
+
+## Smoke Test
+
+The smoke test exercises all 12 Bridge-touching read tools sequentially against
+the sandbox API and prints a structured JSON report.
+
+```bash
+export BRIDGE_API_KEY=<your-sandbox-key>
+npm run smoke
+```
+
+The script exits with:
+- `0` if all tests pass (skipped is acceptable — e.g., an empty sandbox has no customers).
+- `1` if any tool returns an unexpected error (HTTP failure, timeout, etc.).
+- `2` if `BRIDGE_API_KEY` is not set.
+
+Steps exercised (in order): `listCustomers`, `getCustomer`, `listWallets`,
+`getWallet`, `listVirtualAccounts`, `getVirtualAccount`, `listExternalAccounts`,
+`getExternalAccount`, `listTransfers`, `getTransfer`, `listWebhooks`,
+`getWebhook`, `getExchangeRates`.
+
+Customer-scoped reads are skipped (not failed) when the sandbox has no customers.
+The same applies to transfers and webhooks.
+
+---
 
 ## Development
 
 ```bash
-# Watch mode
+# TypeScript watch mode
 npm run dev
 
-# Build
+# Compile
 npm run build
 
-# Run
-npm start
+# Type check (no emit)
+npm run typecheck
+
+# Lint
+npm run lint
+
+# Format source files
+npm run format
+
+# Run Vitest test suite
+npm run test
 ```
+
+---
+
+## V2 Roadmap
+
+- Reactivate create tools with Idempotency-Key support to prevent duplicate
+  resource creation on retry.
+- Expand `bridge_create_customer` with ToS acceptance and KYC field wiring.
+- Expand `bridge_create_transfer` with `wire_message` and features flags
+  (`flexible_amount`, `static_template`, `allow_any_from_address`).
+- Reactivate webhook lifecycle tools: enable, disable, delete.
+- Add coverage for Bridge endpoints not yet wrapped (e.g., KYC links,
+  developer fee reports).
+
+---
 
 ## License
 
 MIT
+
+---
 
 ## Links
 
