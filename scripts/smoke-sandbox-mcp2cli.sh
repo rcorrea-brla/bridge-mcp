@@ -76,7 +76,7 @@ skip_step() {
 
 # ── 1. listCustomers + pick first id ────────────────────────────────────────
 echo "[1/13] listCustomers"
-LIST_CUST=$(mcp2cli @bridge bridge_list_customers --limit 5 2>&1) || true
+LIST_CUST=$(mcp2cli @bridge bridge-list-customers --limit 5 2>&1) || true
 CUST_ID=$(printf %s "$LIST_CUST" | jq -r '.data[0].id // empty' 2>/dev/null || echo "")
 if [[ -n "$CUST_ID" ]]; then
   echo "  ok   listCustomers; first customer_id=${CUST_ID}"
@@ -91,7 +91,7 @@ fi
 # ── 2. getCustomer ─────────────────────────────────────────────────────────
 echo "[2/13] getCustomer"
 if [[ -n "$CUST_ID" ]]; then
-  run_step "getCustomer" bridge_get_customer --customer-id "$CUST_ID"
+  run_step "getCustomer" bridge-get-customer --customer-id "$CUST_ID"
 else
   skip_step "getCustomer" "no_customer_in_sandbox"
 fi
@@ -100,7 +100,7 @@ fi
 WALLET_ID=""
 echo "[3/13] listWallets"
 if [[ -n "$CUST_ID" ]]; then
-  LIST_W=$(mcp2cli @bridge bridge_list_wallets --customer-id "$CUST_ID" 2>&1) || true
+  LIST_W=$(mcp2cli @bridge bridge-list-wallets --customer-id "$CUST_ID" 2>&1) || true
   WALLET_ID=$(printf %s "$LIST_W" | jq -r '.data[0].id // empty' 2>/dev/null || echo "")
   echo "  ok   listWallets; first wallet_id=${WALLET_ID:-none}"
   PASS=$((PASS + 1))
@@ -112,7 +112,7 @@ fi
 # ── 4. getWallet ────────────────────────────────────────────────────────────
 echo "[4/13] getWallet"
 if [[ -n "$WALLET_ID" ]]; then
-  run_step "getWallet" bridge_get_wallet --customer-id "$CUST_ID" --wallet-id "$WALLET_ID"
+  run_step "getWallet" bridge-get-wallet --customer-id "$CUST_ID" --wallet-id "$WALLET_ID"
 else
   skip_step "getWallet" "no_wallet_in_sandbox"
 fi
@@ -121,7 +121,7 @@ fi
 VA_ID=""
 echo "[5/13] listVirtualAccounts"
 if [[ -n "$CUST_ID" ]]; then
-  LIST_VA=$(mcp2cli @bridge bridge_list_virtual_accounts --customer-id "$CUST_ID" 2>&1) || true
+  LIST_VA=$(mcp2cli @bridge bridge-list-virtual-accounts --customer-id "$CUST_ID" 2>&1) || true
   VA_ID=$(printf %s "$LIST_VA" | jq -r '.data[0].id // empty' 2>/dev/null || echo "")
   echo "  ok   listVirtualAccounts; first id=${VA_ID:-none}"
   PASS=$((PASS + 1))
@@ -133,7 +133,7 @@ fi
 # ── 6. getVirtualAccount ────────────────────────────────────────────────────
 echo "[6/13] getVirtualAccount"
 if [[ -n "$VA_ID" ]]; then
-  run_step "getVirtualAccount" bridge_get_virtual_account --customer-id "$CUST_ID" --virtual-account-id "$VA_ID"
+  run_step "getVirtualAccount" bridge-get-virtual-account --customer-id "$CUST_ID" --virtual-account-id "$VA_ID"
 else
   skip_step "getVirtualAccount" "no_virtual_account_in_sandbox"
 fi
@@ -142,7 +142,7 @@ fi
 EA_ID=""
 echo "[7/13] listExternalAccounts"
 if [[ -n "$CUST_ID" ]]; then
-  LIST_EA=$(mcp2cli @bridge bridge_list_external_accounts --customer-id "$CUST_ID" 2>&1) || true
+  LIST_EA=$(mcp2cli @bridge bridge-list-external-accounts --customer-id "$CUST_ID" 2>&1) || true
   EA_ID=$(printf %s "$LIST_EA" | jq -r '.data[0].id // empty' 2>/dev/null || echo "")
   echo "  ok   listExternalAccounts; first id=${EA_ID:-none}"
   PASS=$((PASS + 1))
@@ -154,7 +154,7 @@ fi
 # ── 8. getExternalAccount ───────────────────────────────────────────────────
 echo "[8/13] getExternalAccount"
 if [[ -n "$EA_ID" ]]; then
-  run_step "getExternalAccount" bridge_get_external_account --customer-id "$CUST_ID" --external-account-id "$EA_ID"
+  run_step "getExternalAccount" bridge-get-external-account --customer-id "$CUST_ID" --external-account-id "$EA_ID"
 else
   skip_step "getExternalAccount" "no_external_account_in_sandbox"
 fi
@@ -162,7 +162,7 @@ fi
 # ── 9. listTransfers + pick first ───────────────────────────────────────────
 TRANSFER_ID=""
 echo "[9/13] listTransfers"
-LIST_T=$(mcp2cli @bridge bridge_list_transfers --limit 5 2>&1) || true
+LIST_T=$(mcp2cli @bridge bridge-list-transfers --limit 5 2>&1) || true
 TRANSFER_ID=$(printf %s "$LIST_T" | jq -r '.data[0].id // empty' 2>/dev/null || echo "")
 echo "  ok   listTransfers; first id=${TRANSFER_ID:-none}"
 PASS=$((PASS + 1))
@@ -171,7 +171,7 @@ RESULTS+=('{"step":"listTransfers","ok":true}')
 # ── 10. getTransfer ─────────────────────────────────────────────────────────
 echo "[10/13] getTransfer"
 if [[ -n "$TRANSFER_ID" ]]; then
-  run_step "getTransfer" bridge_get_transfer --transfer-id "$TRANSFER_ID"
+  run_step "getTransfer" bridge-get-transfer --transfer-id "$TRANSFER_ID"
 else
   skip_step "getTransfer" "no_transfer_in_sandbox"
 fi
@@ -179,7 +179,7 @@ fi
 # ── 11. listWebhooks + pick first ───────────────────────────────────────────
 WEBHOOK_ID=""
 echo "[11/13] listWebhooks"
-LIST_WH=$(mcp2cli @bridge bridge_list_webhooks 2>&1) || true
+LIST_WH=$(mcp2cli @bridge bridge-list-webhooks 2>&1) || true
 WEBHOOK_ID=$(printf %s "$LIST_WH" | jq -r '.data[0].id // empty' 2>/dev/null || echo "")
 echo "  ok   listWebhooks; first id=${WEBHOOK_ID:-none}"
 PASS=$((PASS + 1))
@@ -188,14 +188,14 @@ RESULTS+=('{"step":"listWebhooks","ok":true}')
 # ── 12. getWebhook ──────────────────────────────────────────────────────────
 echo "[12/13] getWebhook"
 if [[ -n "$WEBHOOK_ID" ]]; then
-  run_step "getWebhook" bridge_get_webhook --webhook-id "$WEBHOOK_ID"
+  run_step "getWebhook" bridge-get-webhook --webhook-id "$WEBHOOK_ID"
 else
   skip_step "getWebhook" "no_webhook_in_sandbox"
 fi
 
 # ── 13. getExchangeRates ────────────────────────────────────────────────────
 echo "[13/13] getExchangeRates"
-run_step "getExchangeRates" bridge_get_exchange_rates
+run_step "getExchangeRates" bridge-get-exchange-rates
 
 # ── Final report ───────────────────────────────────────────────────────────
 echo

@@ -41,14 +41,8 @@ fi
 # Default to sandbox if BRIDGE_BASE_URL not set.
 BASE_URL="${BRIDGE_BASE_URL:-https://api.sandbox.bridge.xyz/v0}"
 
-# Replace any existing 'bridge' bake.
-if mcp2cli bake list 2>/dev/null | grep -q "^bridge\b"; then
-  echo "Removing existing 'bridge' bake..."
-  mcp2cli bake delete bridge
-fi
-
 echo "Baking 'bridge' -> ${DIST_ENTRY}"
-mcp2cli bake create bridge \
+mcp2cli bake create bridge --force \
   --mcp-stdio "node ${DIST_ENTRY}" \
   --env "BRIDGE_API_KEY=${BRIDGE_API_KEY}" \
   --env "BRIDGE_BASE_URL=${BASE_URL}" \

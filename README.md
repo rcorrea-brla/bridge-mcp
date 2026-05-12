@@ -118,11 +118,11 @@ This stores a named config (`bridge`) at `~/.config/mcp2cli/baked.json` pointing
 
 ```bash
 mcp2cli @bridge --list                                            # list active tools
-mcp2cli @bridge bridge_get_customer --help                        # inspect schema
-mcp2cli @bridge bridge_get_customer --customer-id cust_abc        # call
-mcp2cli @bridge bridge_list_customers --limit 5                   # paginate
-mcp2cli @bridge --toon bridge_list_transfers --limit 10           # TOON encoding (extra compression)
-mcp2cli @bridge bridge_get_exchange_rates | jq '.usd.brl'         # pipe to jq
+mcp2cli @bridge bridge-get-customer --help                        # inspect schema
+mcp2cli @bridge bridge-get-customer --customer-id cust_abc        # call
+mcp2cli @bridge bridge-list-customers --limit 5                   # paginate
+mcp2cli @bridge --toon bridge-list-transfers --limit 10           # TOON encoding (extra compression)
+mcp2cli @bridge bridge-get-exchange-rates | jq '.usd.brl'         # pipe to jq
 ```
 
 `mcp2cli` translates snake_case MCP arg names into `--kebab-case` flags
@@ -175,8 +175,8 @@ below are complete. See the TDD for the full scope.
 |---|---|
 | `bridge_create_customer` | Write op; ToS acceptance and KYC field expansion pending |
 | `bridge_create_wallet` | Write op; depends on customer create being stable |
-| `bridge_create_virtual_account` | Write op; fiat-to-stablecoin routing requires review |
-| `bridge_create_transfer` | Money movement; awaits Idempotency-Key wiring in V2 |
+| `bridge_create_virtual_account` | Write op; fiat_to_stablecoin routing requires review |
+| `bridge_create_transfer` | Money movement; awaits Idempotency_Key wiring in V2 |
 | `bridge_create_external_account` | Write op; links payout bank account |
 | `bridge_create_webhook` | Write op; creates event subscription endpoint |
 | `enableWebhook` (client method) | State-altering write op; deferred to V2 |
