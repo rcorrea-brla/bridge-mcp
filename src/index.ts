@@ -7,7 +7,6 @@ import {
   ListToolsRequestSchema,
   Tool,
 } from "@modelcontextprotocol/sdk/types.js";
-import { z } from "zod";
 import {
   BridgeClient,
   BridgeApiError,
@@ -19,6 +18,7 @@ import {
   CreateWebhookRequest,
 } from "./bridge-client.js";
 import { redactObject } from "./redact.js";
+import { toolSchemas } from "./schemas.js";
 
 const API_KEY = process.env.BRIDGE_API_KEY;
 const BASE_URL = process.env.BRIDGE_BASE_URL;
@@ -525,6 +525,32 @@ async function handleToolCall(
   name: string,
   args: Record<string, unknown>,
 ): Promise<string> {
+  // --- Zod input validation (Fase 2 hardening) ---
+  const schema = toolSchemas[name];
+  if (!schema) {
+    return JSON.stringify(
+      redactObject({ error: true, message: `Unknown tool: ${name}` }),
+      null,
+      2,
+    );
+  }
+
+  const parsed = schema.safeParse(args);
+  if (!parsed.success) {
+    return JSON.stringify(
+      redactObject({
+        error: true,
+        message: "Invalid input",
+        issues: parsed.error.issues,
+      }),
+      null,
+      2,
+    );
+  }
+
+  const validArgs = parsed.data as Record<string, unknown>;
+  // ------------------------------------------------
+
   try {
     switch (name) {
       /* DISABLED — write handler, see tool definition above
@@ -562,14 +588,14 @@ async function handleToolCall(
       */
 
       case "bridge_get_customer": {
-        const result = await client.getCustomer(args.customer_id as string);
+        const result = await client.getCustomer(validArgs.customer_id as string);
         return JSON.stringify(result, null, 2);
       }
 
       case "bridge_list_customers": {
         const result = await client.listCustomers(
-          args.cursor as string | undefined,
-          args.limit as number | undefined,
+          validArgs.cursor as string | undefined,
+          validArgs.limit as number | undefined,
         );
         return JSON.stringify(result, null, 2);
       }
@@ -589,14 +615,14 @@ async function handleToolCall(
 
       case "bridge_get_wallet": {
         const result = await client.getWallet(
-          args.customer_id as string,
-          args.wallet_id as string,
+          validArgs.customer_id as string,
+          validArgs.wallet_id as string,
         );
         return JSON.stringify(result, null, 2);
       }
 
       case "bridge_list_wallets": {
-        const result = await client.listWallets(args.customer_id as string);
+        const result = await client.listWallets(validArgs.customer_id as string);
         return JSON.stringify(result, null, 2);
       }
 
@@ -635,15 +661,15 @@ async function handleToolCall(
 
       case "bridge_get_virtual_account": {
         const result = await client.getVirtualAccount(
-          args.customer_id as string,
-          args.virtual_account_id as string,
+          validArgs.customer_id as string,
+          validArgs.virtual_account_id as string,
         );
         return JSON.stringify(result, null, 2);
       }
 
       case "bridge_list_virtual_accounts": {
         const result = await client.listVirtualAccounts(
-          args.customer_id as string,
+          validArgs.customer_id as string,
         );
         return JSON.stringify(result, null, 2);
       }
@@ -690,15 +716,15 @@ async function handleToolCall(
       */
 
       case "bridge_get_transfer": {
-        const result = await client.getTransfer(args.transfer_id as string);
+        const result = await client.getTransfer(validArgs.transfer_id as string);
         return JSON.stringify(result, null, 2);
       }
 
       case "bridge_list_transfers": {
         const result = await client.listTransfers(
-          args.customer_id as string | undefined,
-          args.cursor as string | undefined,
-          args.limit as number | undefined,
+          validArgs.customer_id as string | undefined,
+          validArgs.cursor as string | undefined,
+          validArgs.limit as number | undefined,
         );
         return JSON.stringify(result, null, 2);
       }
@@ -725,15 +751,15 @@ async function handleToolCall(
 
       case "bridge_get_external_account": {
         const result = await client.getExternalAccount(
-          args.customer_id as string,
-          args.external_account_id as string,
+          validArgs.customer_id as string,
+          validArgs.external_account_id as string,
         );
         return JSON.stringify(result, null, 2);
       }
 
       case "bridge_list_external_accounts": {
         const result = await client.listExternalAccounts(
-          args.customer_id as string,
+          validArgs.customer_id as string,
         );
         return JSON.stringify(result, null, 2);
       }
