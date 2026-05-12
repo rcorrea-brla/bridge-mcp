@@ -3,6 +3,8 @@
  * Wraps the Bridge.xyz REST API for stablecoin infrastructure
  */
 
+import { fetchWithRetry } from "./http.js";
+
 export interface BridgeConfig {
   apiKey: string;
   baseUrl?: string;
@@ -283,7 +285,7 @@ export class BridgeClient {
       headers["Idempotency-Key"] = idempotencyKey;
     }
 
-    const response = await fetch(url, {
+    const response = await fetchWithRetry(url, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
