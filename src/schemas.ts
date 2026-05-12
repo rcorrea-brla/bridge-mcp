@@ -66,6 +66,19 @@ export const bridgeListExternalAccountsSchema = z
   .object({ customer_id: customerId })
   .strict();
 
+export const bridgeGetWebhookSchema = z
+  .object({ webhook_id: z.string().min(1) })
+  .strict();
+
+export const bridgeVerifyWebhookSignatureSchema = z
+  .object({
+    signature_header: z.string().min(1),
+    raw_body: z.string(),
+    public_key: z.string().min(1),
+    max_age_ms: z.number().int().positive().optional(),
+  })
+  .strict();
+
 // Empty-input tools: accept an empty object (or no args at all).
 // z.union allows the MCP caller to omit args entirely (undefined) or pass {}.
 export const bridgeListWebhooksSchema = z.union([
@@ -93,6 +106,8 @@ export const toolSchemas: Record<string, z.ZodTypeAny> = {
   bridge_list_transfers: bridgeListTransfersSchema,
   bridge_get_external_account: bridgeGetExternalAccountSchema,
   bridge_list_external_accounts: bridgeListExternalAccountsSchema,
+  bridge_get_webhook: bridgeGetWebhookSchema,
+  bridge_verify_webhook_signature: bridgeVerifyWebhookSignatureSchema,
   bridge_list_webhooks: bridgeListWebhooksSchema,
   bridge_get_exchange_rates: bridgeGetExchangeRatesSchema,
 };
