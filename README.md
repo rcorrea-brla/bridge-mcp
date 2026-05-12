@@ -86,6 +86,64 @@ For sandbox testing, add `"BRIDGE_BASE_URL": "https://api.sandbox.bridge.xyz/v0"
 
 ---
 
+## Using via mcp2cli (token-efficient CLI)
+
+[mcp2cli](https://github.com/knowsuchagency/mcp2cli) is a runtime adapter that turns any
+MCP stdio server into a CLI. For LLM clients with large tool catalogs, this avoids
+loading every tool schema into every turn — schemas are fetched on demand only when a
+tool is inspected or called. Tradeoff: each call spawns a fresh `node` process
+(stdio cold-start), so it is better suited to ad-hoc invocations than tight loops.
+
+### Install
+
+```bash
+uv tool install mcp2cli            # requires uv: https://docs.astral.sh/uv/
+npm run build                      # build bridge-mcp first
+```
+
+### Bake the server
+
+The repo ships an idempotent setup script:
+
+```bash
+export BRIDGE_API_KEY=<sandbox-key>
+export BRIDGE_BASE_URL=https://api.sandbox.bridge.xyz/v0   # optional
+bash examples/mcp2cli-bake.sh
+```
+
+This stores a named config (`bridge`) at `~/.config/mcp2cli/baked.json` pointing at
+`dist/index.js` with your env vars baked in.
+
+### Use
+
+```bash
+mcp2cli @bridge --list                                            # list active tools
+mcp2cli @bridge bridge_get_customer --help                        # inspect schema
+mcp2cli @bridge bridge_get_customer --customer-id cust_abc        # call
+mcp2cli @bridge bridge_list_customers --limit 5                   # paginate
+mcp2cli @bridge --toon bridge_list_transfers --limit 10           # TOON encoding (extra compression)
+mcp2cli @bridge bridge_get_exchange_rates | jq '.usd.brl'         # pipe to jq
+```
+
+`mcp2cli` translates snake_case MCP arg names into `--kebab-case` flags
+(`customer_id` → `--customer-id`). Output is compact JSON when piped, pretty
+when TTY-attached (or pass `--pretty`).
+
+### CLI smoke test
+
+A bash equivalent of `scripts/smoke-sandbox.ts` that exercises the 12 read tools
+through the `mcp2cli` adapter:
+
+```bash
+bash scripts/smoke-sandbox-mcp2cli.sh
+```
+
+Requires `jq` and the `bridge` bake to exist. Exits 0 on success, 1 on unexpected
+failures, 2 on missing prerequisites. Useful when validating the MCP transport
+path (not just the `BridgeClient` direct path).
+
+---
+
 ## Available Tools
 
 ### Active (14)
