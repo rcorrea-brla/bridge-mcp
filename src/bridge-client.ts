@@ -304,12 +304,14 @@ export class BridgeClient {
 
   // ============ Customers ============
 
+  /* DISABLED — write op, see TDD 2026-05-11-bridge-mcp-hardening.md (V2)
   async createCustomer(
     data: CreateCustomerRequest,
     idempotencyKey?: string,
   ): Promise<Customer> {
     return this.request<Customer>("POST", "/customers", data, idempotencyKey);
   }
+  */
 
   async getCustomer(customerId: string): Promise<Customer> {
     return this.request<Customer>("GET", `/customers/${customerId}`);
@@ -328,6 +330,7 @@ export class BridgeClient {
 
   // ============ Wallets ============
 
+  /* DISABLED — write op (V2)
   async createWallet(
     customerId: string,
     data: CreateWalletRequest,
@@ -340,6 +343,7 @@ export class BridgeClient {
       idempotencyKey,
     );
   }
+  */
 
   async getWallet(customerId: string, walletId: string): Promise<Wallet> {
     return this.request<Wallet>(
@@ -357,6 +361,7 @@ export class BridgeClient {
 
   // ============ Virtual Accounts ============
 
+  /* DISABLED — write op (V2)
   async createVirtualAccount(
     customerId: string,
     data: CreateVirtualAccountRequest,
@@ -369,6 +374,7 @@ export class BridgeClient {
       idempotencyKey,
     );
   }
+  */
 
   async getVirtualAccount(
     customerId: string,
@@ -391,12 +397,14 @@ export class BridgeClient {
 
   // ============ Transfers ============
 
+  /* DISABLED — money movement (V2, requires Idempotency-Key)
   async createTransfer(
     data: CreateTransferRequest,
     idempotencyKey?: string,
   ): Promise<Transfer> {
     return this.request<Transfer>("POST", "/transfers", data, idempotencyKey);
   }
+  */
 
   async getTransfer(transferId: string): Promise<Transfer> {
     return this.request<Transfer>("GET", `/transfers/${transferId}`);
@@ -417,6 +425,7 @@ export class BridgeClient {
 
   // ============ External Accounts ============
 
+  /* DISABLED — write op (V2)
   async createExternalAccount(
     customerId: string,
     data: CreateExternalAccountRequest,
@@ -429,6 +438,7 @@ export class BridgeClient {
       idempotencyKey,
     );
   }
+  */
 
   async getExternalAccount(
     customerId: string,
@@ -451,12 +461,14 @@ export class BridgeClient {
 
   // ============ Webhooks ============
 
+  /* DISABLED — write op (V2)
   async createWebhook(
     data: CreateWebhookRequest,
     idempotencyKey?: string,
   ): Promise<Webhook> {
     return this.request<Webhook>("POST", "/webhooks", data, idempotencyKey);
   }
+  */
 
   async getWebhook(webhookId: string): Promise<Webhook> {
     return this.request<Webhook>("GET", `/webhooks/${webhookId}`);
@@ -466,6 +478,9 @@ export class BridgeClient {
     return this.request<ListResponse<Webhook>>("GET", "/webhooks");
   }
 
+  /* DISABLED — webhook lifecycle write ops (V2). Per scope decision 2026-05-12,
+     V1 expõe somente reads. enable/disable/delete não são money movement, mas alteram
+     estado da plataforma (silenciar/remover entrega de events) — mantidos até V2.
   async enableWebhook(webhookId: string): Promise<Webhook> {
     return this.request<Webhook>("PUT", `/webhooks/${webhookId}`, {
       status: "active",
@@ -481,6 +496,7 @@ export class BridgeClient {
   async deleteWebhook(webhookId: string): Promise<void> {
     await this.request<void>("DELETE", `/webhooks/${webhookId}`);
   }
+  */
 
   // ============ Exchange Rates ============
 

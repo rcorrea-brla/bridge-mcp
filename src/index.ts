@@ -32,7 +32,11 @@ const client = new BridgeClient({
   baseUrl: BASE_URL,
 });
 
+// Scope V1 (2026-05-11): only read/query tools exposed.
+// Write & money-movement tools below kept commented until hardening complete
+// (idempotency, ToS/KYC fields, redaction, retry — see TDD 2026-05-11-bridge-mcp-hardening.md).
 const tools: Tool[] = [
+  /* DISABLED — write tool, exposes customer creation
   {
     name: "bridge_create_customer",
     description:
@@ -74,6 +78,7 @@ const tools: Tool[] = [
       required: ["type", "email"],
     },
   },
+  */
   {
     name: "bridge_get_customer",
     description: "Get a customer by ID",
@@ -105,6 +110,7 @@ const tools: Tool[] = [
       },
     },
   },
+  /* DISABLED — write tool, creates custodial wallet
   {
     name: "bridge_create_wallet",
     description:
@@ -125,6 +131,7 @@ const tools: Tool[] = [
       required: ["customer_id", "chain"],
     },
   },
+  */
   {
     name: "bridge_get_wallet",
     description: "Get a wallet by ID",
@@ -157,6 +164,7 @@ const tools: Tool[] = [
       required: ["customer_id"],
     },
   },
+  /* DISABLED — write tool, creates fiat→stablecoin virtual account
   {
     name: "bridge_create_virtual_account",
     description:
@@ -204,6 +212,7 @@ const tools: Tool[] = [
       ],
     },
   },
+  */
   {
     name: "bridge_get_virtual_account",
     description: "Get a virtual account by ID",
@@ -236,6 +245,7 @@ const tools: Tool[] = [
       required: ["customer_id"],
     },
   },
+  /* DISABLED — money movement, blocks until idempotency hardening lands
   {
     name: "bridge_create_transfer",
     description:
@@ -342,6 +352,7 @@ const tools: Tool[] = [
       ],
     },
   },
+  */
   {
     name: "bridge_get_transfer",
     description: "Get a transfer by ID",
@@ -377,6 +388,7 @@ const tools: Tool[] = [
       },
     },
   },
+  /* DISABLED — write tool, links bank account (payout destination)
   {
     name: "bridge_create_external_account",
     description: "Link an external bank account to a customer for payouts",
@@ -430,6 +442,7 @@ const tools: Tool[] = [
       ],
     },
   },
+  */
   {
     name: "bridge_get_external_account",
     description: "Get an external account by ID",
@@ -462,6 +475,7 @@ const tools: Tool[] = [
       required: ["customer_id"],
     },
   },
+  /* DISABLED — write tool, creates webhook subscription
   {
     name: "bridge_create_webhook",
     description: "Create a webhook endpoint to receive Bridge events",
@@ -487,6 +501,7 @@ const tools: Tool[] = [
       required: ["url", "event_epoch"],
     },
   },
+  */
   {
     name: "bridge_list_webhooks",
     description: "List all webhook endpoints",
@@ -511,6 +526,7 @@ async function handleToolCall(
 ): Promise<string> {
   try {
     switch (name) {
+      /* DISABLED — write handler, see tool definition above
       case "bridge_create_customer": {
         const address = args.street_line_1
           ? {
@@ -542,6 +558,7 @@ async function handleToolCall(
         const result = await client.createCustomer(data);
         return JSON.stringify(result, null, 2);
       }
+      */
 
       case "bridge_get_customer": {
         const result = await client.getCustomer(args.customer_id as string);
@@ -556,6 +573,7 @@ async function handleToolCall(
         return JSON.stringify(result, null, 2);
       }
 
+      /* DISABLED — write handler
       case "bridge_create_wallet": {
         const data: CreateWalletRequest = {
           chain: args.chain as "solana" | "ethereum" | "polygon" | "base",
@@ -566,6 +584,7 @@ async function handleToolCall(
         );
         return JSON.stringify(result, null, 2);
       }
+      */
 
       case "bridge_get_wallet": {
         const result = await client.getWallet(
@@ -580,6 +599,7 @@ async function handleToolCall(
         return JSON.stringify(result, null, 2);
       }
 
+      /* DISABLED — write handler
       case "bridge_create_virtual_account": {
         const data: CreateVirtualAccountRequest = {
           developer_fee_percent: args.developer_fee_percent as
@@ -610,6 +630,7 @@ async function handleToolCall(
         );
         return JSON.stringify(result, null, 2);
       }
+      */
 
       case "bridge_get_virtual_account": {
         const result = await client.getVirtualAccount(
@@ -626,6 +647,7 @@ async function handleToolCall(
         return JSON.stringify(result, null, 2);
       }
 
+      /* DISABLED — money movement handler
       case "bridge_create_transfer": {
         const data: CreateTransferRequest = {
           amount: args.amount as string | undefined,
@@ -664,6 +686,7 @@ async function handleToolCall(
         const result = await client.createTransfer(data);
         return JSON.stringify(result, null, 2);
       }
+      */
 
       case "bridge_get_transfer": {
         const result = await client.getTransfer(args.transfer_id as string);
@@ -679,6 +702,7 @@ async function handleToolCall(
         return JSON.stringify(result, null, 2);
       }
 
+      /* DISABLED — write handler
       case "bridge_create_external_account": {
         const data: CreateExternalAccountRequest = {
           currency: args.currency as "usd" | "eur" | "mxn" | "brl" | "gbp",
@@ -696,6 +720,7 @@ async function handleToolCall(
         );
         return JSON.stringify(result, null, 2);
       }
+      */
 
       case "bridge_get_external_account": {
         const result = await client.getExternalAccount(
@@ -712,6 +737,7 @@ async function handleToolCall(
         return JSON.stringify(result, null, 2);
       }
 
+      /* DISABLED — write handler
       case "bridge_create_webhook": {
         const data: CreateWebhookRequest = {
           url: args.url as string,
@@ -723,6 +749,7 @@ async function handleToolCall(
         const result = await client.createWebhook(data);
         return JSON.stringify(result, null, 2);
       }
+      */
 
       case "bridge_list_webhooks": {
         const result = await client.listWebhooks();
