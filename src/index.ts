@@ -19,6 +19,7 @@ import {
 } from "./bridge-client.js";
 import { redactObject } from "./redact.js";
 import { toolSchemas } from "./schemas.js";
+import { verifyWebhookSignature } from "./webhook-verify.js";
 
 const API_KEY = process.env.BRIDGE_API_KEY;
 const BASE_URL = process.env.BRIDGE_BASE_URL;
@@ -504,6 +505,49 @@ const tools: Tool[] = [
   },
   */
   {
+    name: "bridge_get_webhook",
+    description:
+      "Get a webhook subscription by ID, including its public_key (PEM) used to verify event signatures.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        webhook_id: { type: "string", description: "The webhook ID" },
+      },
+      required: ["webhook_id"],
+    },
+  },
+  {
+    name: "bridge_verify_webhook_signature",
+    description:
+      "Verify a Bridge.xyz webhook event signature locally (no network call). Pass the raw X-Webhook-Signature header value, the raw request body string, and the PEM public_key from GET /webhooks/{id}. Returns { valid: true, timestampMs } or { valid: false, reason }.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        signature_header: {
+          type: "string",
+          description:
+            "Raw X-Webhook-Signature header value (e.g., 't=1715526000000,v0=...')",
+        },
+        raw_body: {
+          type: "string",
+          description:
+            "Exact raw request body as received from Bridge (do not JSON-parse before passing)",
+        },
+        public_key: {
+          type: "string",
+          description:
+            "PEM-encoded public key from GET /webhooks/{id}.public_key",
+        },
+        max_age_ms: {
+          type: "number",
+          description:
+            "Replay protection window in ms (default 600000 = 10 min)",
+        },
+      },
+      required: ["signature_header", "raw_body", "public_key"],
+    },
+  },
+  {
     name: "bridge_list_webhooks",
     description: "List all webhook endpoints",
     inputSchema: {
@@ -777,6 +821,21 @@ async function handleToolCall(
         return JSON.stringify(result, null, 2);
       }
       */
+
+      case "bridge_get_webhook": {
+        const result = await client.getWebhook(validArgs.webhook_id as string);
+        return JSON.stringify(result, null, 2);
+      }
+
+      case "bridge_verify_webhook_signature": {
+        const result = verifyWebhookSignature({
+          signatureHeader: validArgs.signature_header as string,
+          rawBody: validArgs.raw_body as string,
+          publicKey: validArgs.public_key as string,
+          maxAgeMs: validArgs.max_age_ms as number | undefined,
+        });
+        return JSON.stringify(result, null, 2);
+      }
 
       case "bridge_list_webhooks": {
         const result = await client.listWebhooks();

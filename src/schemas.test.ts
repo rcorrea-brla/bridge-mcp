@@ -290,6 +290,129 @@ describe("bridge_list_external_accounts", () => {
 });
 
 // ---------------------------------------------------------------------------
+// bridge_get_webhook
+// ---------------------------------------------------------------------------
+
+describe("bridge_get_webhook", () => {
+  it("accepts valid webhook_id", () => {
+    ok("bridge_get_webhook", { webhook_id: "wh_abc123" });
+  });
+
+  it("rejects missing webhook_id", () => {
+    fail("bridge_get_webhook", {});
+  });
+
+  it("rejects wrong type for webhook_id", () => {
+    fail("bridge_get_webhook", { webhook_id: 42 });
+  });
+
+  it("rejects extra unknown fields", () => {
+    fail("bridge_get_webhook", { webhook_id: "wh_abc", extra: "field" });
+  });
+
+  it("rejects empty string webhook_id", () => {
+    fail("bridge_get_webhook", { webhook_id: "" });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// bridge_verify_webhook_signature
+// ---------------------------------------------------------------------------
+
+describe("bridge_verify_webhook_signature", () => {
+  it("accepts all required fields", () => {
+    ok("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: '{"event":"test"}',
+      public_key: "-----BEGIN PUBLIC KEY-----\nMIIB...\n-----END PUBLIC KEY-----",
+    });
+  });
+
+  it("accepts empty raw_body (valid — Bridge may send empty body)", () => {
+    ok("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "",
+      public_key: "-----BEGIN PUBLIC KEY-----\nMIIB...\n-----END PUBLIC KEY-----",
+    });
+  });
+
+  it("accepts optional max_age_ms", () => {
+    ok("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "{}",
+      public_key: "-----BEGIN PUBLIC KEY-----\nMIIB...\n-----END PUBLIC KEY-----",
+      max_age_ms: 30_000,
+    });
+  });
+
+  it("rejects missing signature_header", () => {
+    fail("bridge_verify_webhook_signature", {
+      raw_body: "{}",
+      public_key: "pem",
+    });
+  });
+
+  it("rejects empty signature_header", () => {
+    fail("bridge_verify_webhook_signature", {
+      signature_header: "",
+      raw_body: "{}",
+      public_key: "pem",
+    });
+  });
+
+  it("rejects missing public_key", () => {
+    fail("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "{}",
+    });
+  });
+
+  it("rejects empty public_key", () => {
+    fail("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "{}",
+      public_key: "",
+    });
+  });
+
+  it("rejects wrong type for max_age_ms (string)", () => {
+    fail("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "{}",
+      public_key: "pem",
+      max_age_ms: "600000",
+    });
+  });
+
+  it("rejects non-integer max_age_ms", () => {
+    fail("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "{}",
+      public_key: "pem",
+      max_age_ms: 600.5,
+    });
+  });
+
+  it("rejects zero max_age_ms (must be positive)", () => {
+    fail("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "{}",
+      public_key: "pem",
+      max_age_ms: 0,
+    });
+  });
+
+  it("rejects extra unknown fields", () => {
+    fail("bridge_verify_webhook_signature", {
+      signature_header: "t=123,v0=abc",
+      raw_body: "{}",
+      public_key: "pem",
+      extra: "field",
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
 // bridge_list_webhooks  (no-input tool)
 // ---------------------------------------------------------------------------
 
