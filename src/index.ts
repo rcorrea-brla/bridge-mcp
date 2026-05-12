@@ -18,6 +18,7 @@ import {
   CreateExternalAccountRequest,
   CreateWebhookRequest,
 } from "./bridge-client.js";
+import { redactObject } from "./redact.js";
 
 const API_KEY = process.env.BRIDGE_API_KEY;
 const BASE_URL = process.env.BRIDGE_BASE_URL;
@@ -740,17 +741,26 @@ async function handleToolCall(
   } catch (error) {
     if (error instanceof BridgeApiError) {
       return JSON.stringify(
-        {
+        redactObject({
           error: true,
           message: error.message,
           statusCode: error.statusCode,
           response: error.response,
-        },
+        }),
         null,
         2,
       );
     }
-    throw error;
+    // Non-BridgeApiError: return structured error instead of crashing the MCP request.
+    const err = error as Error | undefined;
+    return JSON.stringify(
+      redactObject({
+        error: true,
+        message: String(err?.message ?? error),
+      }),
+      null,
+      2,
+    );
   }
 }
 
@@ -785,6 +795,9 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("Fatal error:", error);
+  console.error(
+    "Fatal error:",
+    redactObject({ message: (error as Error)?.message, stack: (error as Error)?.stack }),
+  );
   process.exit(1);
 });

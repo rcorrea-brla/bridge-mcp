@@ -3,6 +3,8 @@
  * Wraps the Bridge.xyz REST API for stablecoin infrastructure
  */
 
+import { redactObject } from "./redact.js";
+
 export interface BridgeConfig {
   apiKey: string;
   baseUrl?: string;
@@ -248,13 +250,16 @@ export interface ListResponse<T> {
 }
 
 export class BridgeApiError extends Error {
+  public response?: unknown;
+
   constructor(
     message: string,
     public statusCode: number,
-    public response?: unknown,
+    response?: unknown,
   ) {
     super(message);
     this.name = "BridgeApiError";
+    this.response = response !== undefined ? redactObject(response) : undefined;
   }
 }
 
